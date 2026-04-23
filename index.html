@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中環中文科實地考察 - 專業版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #FFFDD0; /* 讀障友善黃色 */
+            --primary: #0056b3;
+            --success: #28a745;
+            --text: #222;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: "Microsoft JhengHei", sans-serif;
+            font-size: 24px; /* 加大字體 */
+            line-height: 1.8;
+            letter-spacing: 0.1em;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* 進度條樣式 */
+        .progress-box {
+            position: sticky; top: 10px; z-index: 100;
+            background: #eee; border-radius: 20px; height: 35px;
+            width: 100%; margin-bottom: 30px; border: 2px solid #ccc;
+        }
+        #progressBar {
+            height: 100%; width: 0%; background: var(--success);
+            border-radius: 20px; transition: width 0.6s ease;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: bold; font-size: 18px;
+        }
+
+        .card {
+            background: white; border-radius: 20px; padding: 25px;
+            margin-bottom: 40px; border: 4px solid #ddd;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        h2 { border-bottom: 3px solid var(--primary); padding-bottom: 10px; }
+
+        /* 通用按鈕 */
+        button {
+            background: var(--primary); color: white; border: none;
+            padding: 15px 25px; border-radius: 12px; cursor: pointer;
+            font-size: 20px; margin: 10px 5px; display: inline-flex;
+            align-items: center; gap: 10px; transition: 0.3s;
+        }
+        button:hover { filter: brightness(1.2); transform: scale(1.02); }
+        .btn-en { font-size: 14px; display: block; opacity: 0.9; }
+
+        /* 第一站：學習內容樣式 */
+        .vocab-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; margin-top: 10px;
+        }
+        .vocab-item {
+            background: #f0f7ff; padding: 10px; border-radius: 8px;
+            text-align: center; border: 2px solid #bcd;
+        }
+
+        /* 第二站：拼字遊戲 */
+        .puzzle-box {
+            display: flex; align-items: center; justify-content: center;
+            gap: 20px; background: #fafafa; padding: 30px; border-radius: 15px;
+        }
+        .piece {
+            width: 90px; height: 90px; background: #e9ecef;
+            border: 3px solid #666; display: flex; align-items: center;
+            justify-content: center; font-size: 45px; border-radius: 10px;
+            cursor: pointer;
+        }
+        .target-zone {
+            width: 150px; height: 150px; border: 5px dashed var(--primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 60px; background: white; border-radius: 15px;
+        }
+
+        /* 第三站：配對 */
+        .match-row { display: flex; justify-content: space-between; margin: 20px 0; }
+        .match-btn {
+            width: 45%; padding: 20px; background: #fff; border: 3px solid #ccc;
+            border-radius: 10px; cursor: pointer; text-align: center;
+        }
+        .match-btn.active { border-color: var(--primary); background: #eef; }
+        .match-btn.done { background: #d4edda; border-color: var(--success); cursor: default; }
+
+        /* 第四站：自評表 */
+        .survey-table { width: 100%; border-collapse: collapse; }
+        .survey-table td, .survey-table th { padding: 15px; border: 2px solid #ddd; }
+        .survey-table th { background: #f8f8f8; }
+        .opt-btn { width: 100%; background: #eee; color: #333; font-size: 16px; }
+        .opt-btn.selected { background: var(--primary); color: white; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1><i class="fas fa-graduation-cap"></i> 語文實地考察：中上環篇</h1>
+    
+    <div class="progress-box">
+        <div id="progressBar">0%</div>
+    </div>
+
+    <div class="card" id="st1">
+        <h2>📍 第一站：海味街 (部首偵探)</h2>
+        <p><strong>Step 1:</strong> 上傳招牌照片並圈出部首<br><span class="btn-en">Upload & Circle Radicals</span></p>
+        
+        <input type="file" id="upload" accept="image/*" style="display:none">
+        <button onclick="document.getElementById('upload').click()">
+            <i class="fas fa-camera"></i>
+            <div>開始拍照 <span class="btn-en">Start Camera</span></div>
+        </button>
+
+        <canvas id="canvas" width="400" height="300" style="display:none; border:2px solid #000; background:#fff; width:100%;"></canvas>
+
+        <div id="st1-actions" style="display:none">
+            <button onclick="showAnswer1()"><i class="fas fa-search"></i> 判斷答案 <span class="btn-en">Check Answer</span></button>
+            <img src="20140120170048_2_5.jpg" id="ansImg" style="display:none; width:100%; margin:15px 0;">
+            
+            <div id="learningContent" style="display:none">
+                <hr>
+                <h3><i class="fas fa-book-open"></i> 學習寶庫 <span class="btn-en">Learning Hub</span></h3>
+                
+                <div class="radical-card">
+                    <button onclick="speak('魚部，與魚類或水中生物有關。常見詞語有：鮮、鮑、魷、鯖、鮫。')">
+                        <i class="fas fa-volume-up"></i> 魚 (Fish)
+                    </button>
+                    <div class="vocab-grid">
+                        <div class="vocab-item">鮮 (Fresh)</div>
+                        <div class="vocab-item">鮑 (Abalone)</div>
+                        <div class="vocab-item">魷 (Squid)</div>
+                        <div class="vocab-item">鯖 (Mackerel)</div>
+                        <div class="vocab-item">鮫 (Shark)</div>
+                    </div>
+                </div>
+
+                <div class="radical-card" style="margin-top:20px">
+                    <button onclick="speak('艸部，與植物或草本有關。常見詞語有：菜、花、葉、藥、莓。')">
+                        <i class="fas fa-volume-up"></i> 艸 (Grass)
+                    </button>
+                    <div class="vocab-grid">
+                        <div class="vocab-item">菜 (Veggie)</div>
+                        <div class="vocab-item">花 (Flower)</div>
+                        <div class="vocab-item">葉 (Leaf)</div>
+                        <div class="vocab-item">藥 (Medicine)</div>
+                        <div class="vocab-item">莓 (Berry)</div>
+                    </div>
+                </div>
+
+                <div class="radical-card" style="margin-top:20px">
+                    <button onclick="speak('火部，與火、熱力或烹飪有關。常見詞語有：炒、燒、焗、烈、烤。')">
+                        <i class="fas fa-volume-up"></i> 火 (Fire)
+                    </button>
+                    <div class="vocab-grid">
+                        <div class="vocab-item">炒 (Stir-fry)</div>
+                        <div class="vocab-item">燒 (Roast)</div>
+                        <div class="vocab-item">焗 (Bake)</div>
+                        <div class="vocab-item">烈 (Fierce)</div>
+                        <div class="vocab-item">烤 (Grill)</div>
+                    </div>
+                </div>
+                
+                <button onclick="completeStep(1, 30)" style="background:var(--success); margin-top:20px;">
+                    完成第一站 <span class="btn-en">Complete Station 1</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="st2">
+        <h2>📍 第二站：電車之旅 (字件拼圖)</h2>
+        <p id="puzzle-task">挑戰 1：請拼出「砵」字 (砵甸乍街)<br><span class="btn-en">Puzzle 1: Build the word "砵"</span></p>
+        
+        <div class="puzzle-box">
+            <div class="piece" id="pLeft" onclick="addToZone('left')">石</div>
+            <div class="piece" id="pRight" onclick="addToZone('right')">本</div>
+            <i class="fas fa-arrow-right"></i>
+            <div class="target-zone" id="zone">?</div>
+        </div>
+        <p style="text-align:center; font-size:16px;">(點擊部件進行組合 Click parts to combine)</p>
+    </div>
+
+    <div class="card" id="st3">
+        <h2>📍 第三站：茶餐廳 (靜默解密)</h2>
+        <p>將英文與對應的中文字連線：<br><span class="btn-en">Match English with Chinese</span></p>
+        <div id="matchArea">
+            <div class="match-row">
+                <div class="match-btn" data-type="en" data-val="1">Ice</div>
+                <div class="match-btn" data-type="zh" data-val="1">冰</div>
+            </div>
+            <div class="match-row">
+                <div class="match-btn" data-type="en" data-val="2">Sugar</div>
+                <div class="match-btn" data-type="zh" data-val="2">糖</div>
+            </div>
+            <div class="match-row">
+                <div class="match-btn" data-type="en" data-val="3">Milk</div>
+                <div class="match-btn" data-type="zh" data-val="3">奶</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="st4">
+        <h2>📍 第四站：自評 (Self-Assessment)</h2>
+        <table class="survey-table">
+            <tr>
+                <th>問題 Question</th>
+                <th>同意 / 中立 / 不同意</th>
+            </tr>
+            <script>
+                const qs = [
+                    "1. 對這個實地考察滿意嗎？",
+                    "2. 能有效學習部首嗎？",
+                    "3. 能有效學習字型結構嗎？",
+                    "4. 如果將來有類似活動，會參加嗎？"
+                ];
+                qs.forEach((q, i) => {
+                    document.write(`
+                        <tr>
+                            <td>${q}</td>
+                            <td>
+                                <button class="opt-btn" onclick="selectOpt(${i}, 1, this)">同意 Agree</button>
+                                <button class="opt-btn" onclick="selectOpt(${i}, 2, this)">中立 Neutral</button>
+                                <button class="opt-btn" onclick="selectOpt(${i}, 3, this)">不同意 Disagree</button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            </script>
+        </table>
+        <button id="finalBtn" onclick="finishAll()" style="width:100%; background:var(--success); margin-top:20px; display:none;">
+            提交自評並完成考察 <span class="btn-en">Submit & Finish</span>
+        </button>
+    </div>
+</div>
+
+<script>
+    let progress = 0;
+    const bar = document.getElementById('progressBar');
+
+    function updateBar(val) {
+        progress = val;
+        bar.style.width = progress + '%';
+        bar.innerText = progress + '%';
+    }
+
+    // 第一站邏輯
+    document.getElementById('upload').onchange = function(e) {
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const reader = new FileReader();
+        reader.onload = function(event){
+            const img = new Image();
+            img.onload = function(){
+                canvas.style.display = "block";
+                ctx.drawImage(img, 0,0, 400, 300);
+                document.getElementById('st1-actions').style.display = "block";
+            }
+            img.src = event.target.result;
+        }
+        reader.readAsDataURL(e.target.files[0]);
+    };
+
+    function showAnswer1() {
+        document.getElementById('ansImg').style.display = "block";
+        document.getElementById('learningContent').style.display = "block";
+    }
+
+    function speak(text) {
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'zh-HK';
+        window.speechSynthesis.speak(msg);
+    }
+
+    function completeStep(step, val) {
+        updateBar(val);
+        speak("完成。進度百分之" + val);
+    }
+
+    // 第二站邏輯：雙挑戰
+    let puzzleStep = 1;
+    let parts = { left: false, right: false };
+
+    function addToZone(side) {
+        parts[side] = true;
+        const zone = document.getElementById('zone');
+        if (puzzleStep === 1) {
+            if (parts.left && parts.right) {
+                zone.innerText = "砵";
+                speak("砵");
+                setTimeout(nextPuzzle, 1500);
+            } else {
+                zone.innerText = side === 'left' ? "石..." : "...本";
+            }
+        } else {
+            if (parts.left && parts.right) {
+                zone.innerText = "打";
+                speak("打");
+                updateBar(60);
+            } else {
+                zone.innerText = side === 'left' ? "手..." : "...丁";
+            }
+        }
+    }
+
+    function nextPuzzle() {
+        puzzleStep = 2;
+        parts = { left: false, right: false };
+        document.getElementById('puzzle-task').innerHTML = '挑戰 2：請拼出「打」字 (畢打街)<br><span class="btn-en">Puzzle 2: Build the word "打"</span>';
+        document.getElementById('pLeft').innerText = "手";
+        document.getElementById('pRight').innerText = "丁";
+        document.getElementById('zone').innerText = "?";
+    }
+
+    // 第三站：配對
+    let lastSelected = null;
+    let solvedCount = 0;
+    document.querySelectorAll('.match-btn').forEach(btn => {
+        btn.onclick = function() {
+            if (this.classList.contains('done')) return;
+            if (lastSelected === this) return;
+
+            if (!lastSelected) {
+                lastSelected = this;
+                this.classList.add('active');
+            } else {
+                if (lastSelected.dataset.type !== this.dataset.type && lastSelected.dataset.val === this.dataset.val) {
+                    this.classList.add('done');
+                    lastSelected.classList.add('done');
+                    solvedCount++;
+                    if (solvedCount === 3) updateBar(90);
+                }
+                lastSelected.classList.remove('active');
+                lastSelected = null;
+            }
+        }
+    });
+
+    // 第四站：自評
+    let answers = [0,0,0,0];
+    function selectOpt(qIdx, optIdx, el) {
+        const parent = el.parentElement;
+        parent.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+        answers[qIdx] = optIdx;
+        if (!answers.includes(0)) document.getElementById('finalBtn').style.display = "block";
+    }
+
+    function finishAll() {
+        updateBar(100);
+        // 煙花效果
+        var duration = 5 * 1000;
+        var end = Date.now() + duration;
+
+        (function frame() {
+          confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+          confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        }());
+
+        speak("恭喜你！完成實地考察！你做得好棒！");
+        alert("恭喜！考察進度 100%！(煙花發射中)");
+    }
+</script>
+
+</body>
+</html>
