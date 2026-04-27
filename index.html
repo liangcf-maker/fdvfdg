@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中環中文科實地考察 - 專業版</title>
+    <title>中環中文科實地考察 - 互動座標版</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
         :root {
-            --bg-color: #FFFDD0; /* 讀障友善黃色 */
+            --bg-color: #FFFDD0; 
             --primary: #0056b3;
             --success: #28a745;
             --text: #222;
@@ -18,7 +18,7 @@
             background-color: var(--bg-color);
             color: var(--text);
             font-family: "Microsoft JhengHei", sans-serif;
-            font-size: 24px; /* 加大字體 */
+            font-size: 24px; 
             line-height: 1.8;
             letter-spacing: 0.1em;
             margin: 0;
@@ -27,7 +27,6 @@
 
         .container { max-width: 900px; margin: 0 auto; }
 
-        /* 進度條樣式 */
         .progress-box {
             position: sticky; top: 10px; z-index: 100;
             background: #eee; border-radius: 20px; height: 35px;
@@ -48,7 +47,6 @@
 
         h2 { border-bottom: 3px solid var(--primary); padding-bottom: 10px; }
 
-        /* 通用按鈕 */
         button {
             background: var(--primary); color: white; border: none;
             padding: 15px 25px; border-radius: 12px; cursor: pointer;
@@ -56,51 +54,38 @@
             align-items: center; gap: 10px; transition: 0.3s;
         }
         button:hover { filter: brightness(1.2); transform: scale(1.02); }
+        button:disabled { background: #888; cursor: not-allowed; }
         .btn-en { font-size: 14px; display: block; opacity: 0.9; }
 
-        /* 第一站：學習內容樣式 */
-        .vocab-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 15px; margin-top: 10px;
+        /* 畫布與狀態 */
+        #canvas-wrapper { position: relative; width: 100%; margin-top: 15px; }
+        canvas { 
+            border: 3px dashed #666; background: #fff; width: 100%; 
+            touch-action: none; 
+            cursor: crosshair;
         }
-        .vocab-item {
-            background: #f0f7ff; padding: 10px; border-radius: 8px;
-            text-align: center; border: 2px solid #bcd;
-        }
-
-        /* 第二站：拼字遊戲 */
-        .puzzle-box {
-            display: flex; align-items: center; justify-content: center;
-            gap: 20px; background: #fafafa; padding: 30px; border-radius: 15px;
-        }
-        .piece {
-            width: 90px; height: 90px; background: #e9ecef;
-            border: 3px solid #666; display: flex; align-items: center;
-            justify-content: center; font-size: 45px; border-radius: 10px;
-            cursor: pointer;
-        }
-        .target-zone {
-            width: 150px; height: 150px; border: 5px dashed var(--primary);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 60px; background: white; border-radius: 15px;
+        .ai-badge {
+            background: #6f42c1; color: white; padding: 5px 10px;
+            border-radius: 5px; font-size: 14px; vertical-align: middle;
         }
 
-        /* 第三站：配對 */
+        .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 10px; }
+        .vocab-item { background: #f0f7ff; padding: 10px; border-radius: 8px; text-align: center; border: 2px solid #bcd; }
+        
+        .puzzle-box { display: flex; align-items: center; justify-content: center; gap: 20px; background: #fafafa; padding: 30px; border-radius: 15px; }
+        .piece { width: 90px; height: 90px; background: #e9ecef; border: 3px solid #666; display: flex; align-items: center; justify-content: center; font-size: 45px; border-radius: 10px; cursor: pointer; }
+        .target-zone { width: 150px; height: 150px; border: 5px dashed var(--primary); display: flex; align-items: center; justify-content: center; font-size: 60px; background: white; border-radius: 15px; }
+        
         .match-row { display: flex; justify-content: space-between; margin: 20px 0; }
-        .match-btn {
-            width: 45%; padding: 20px; background: #fff; border: 3px solid #ccc;
-            border-radius: 10px; cursor: pointer; text-align: center;
-        }
+        .match-btn { width: 45%; padding: 20px; background: #fff; border: 3px solid #ccc; border-radius: 10px; cursor: pointer; text-align: center; }
         .match-btn.active { border-color: var(--primary); background: #eef; }
         .match-btn.done { background: #d4edda; border-color: var(--success); cursor: default; }
 
-        /* 第四站：自評表 */
         .survey-table { width: 100%; border-collapse: collapse; }
         .survey-table td, .survey-table th { padding: 15px; border: 2px solid #ddd; }
         .survey-table th { background: #f8f8f8; }
-        .opt-btn { width: 100%; background: #eee; color: #333; font-size: 16px; }
+        .opt-btn { width: 100%; background: #eee; color: #333; font-size: 16px; margin: 5px 0;}
         .opt-btn.selected { background: var(--primary); color: white; }
-
     </style>
 </head>
 <body>
@@ -112,21 +97,25 @@
         <div id="progressBar">0%</div>
     </div>
 
+    <!-- 第一站 -->
     <div class="card" id="st1">
-        <h2>📍 第一站：海味街 (部首偵探)</h2>
-        <p><strong>Step 1:</strong> 上傳招牌照片並圈出部首<br><span class="btn-en">Upload & Circle Radicals</span></p>
+        <h2>📍 第一站：海味街 (部首偵探) <span class="ai-badge"><i class="fas fa-bullseye"></i> 互動識別</span></h2>
+        <p><strong>Step 1:</strong> 上傳招牌照片，並用手指/滑鼠圈出含有「魚」、「艸」、「火」部首的文字。<br><span class="btn-en">Upload & Circle the target Radicals</span></p>
         
         <input type="file" id="upload" accept="image/*" style="display:none">
-        <button onclick="document.getElementById('upload').click()">
+        <button id="btnUpload" onclick="document.getElementById('upload').click()">
             <i class="fas fa-camera"></i>
             <div>開始拍照 <span class="btn-en">Start Camera</span></div>
         </button>
 
-        <canvas id="canvas" width="400" height="300" style="display:none; border:2px solid #000; background:#fff; width:100%;"></canvas>
+        <div id="canvas-wrapper">
+            <canvas id="photoCanvas" style="display:none;"></canvas>
+        </div>
 
-        <div id="st1-actions" style="display:none">
+        <div id="st1-actions" style="display:none; margin-top: 15px;">
+            <p style="font-size: 16px; color: #555;">(如果圈不出來，可以直接點擊下方按鈕查看老師的答案)</p>
             <button onclick="showAnswer1()"><i class="fas fa-search"></i> 判斷答案 <span class="btn-en">Check Answer</span></button>
-            <img src="20140120170048_2_5.jpg" id="ansImg" style="display:none; width:100%; margin:15px 0;">
+            <img src="20140120170048_2_5.jpg" id="ansImg" style="display:none; width:100%; margin:15px 0; border: 4px solid var(--success); border-radius: 10px;" alt="標準答案">
             
             <div id="learningContent" style="display:none">
                 <hr>
@@ -171,13 +160,14 @@
                     </div>
                 </div>
                 
-                <button onclick="completeStep(1, 30)" style="background:var(--success); margin-top:20px;">
+                <button onclick="completeStep(1, 30)" style="background:var(--success); margin-top:20px; width: 100%;">
                     完成第一站 <span class="btn-en">Complete Station 1</span>
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- 第二站 -->
     <div class="card" id="st2">
         <h2>📍 第二站：電車之旅 (字件拼圖)</h2>
         <p id="puzzle-task">挑戰 1：請拼出「砵」字 (砵甸乍街)<br><span class="btn-en">Puzzle 1: Build the word "砵"</span></p>
@@ -191,6 +181,7 @@
         <p style="text-align:center; font-size:16px;">(點擊部件進行組合 Click parts to combine)</p>
     </div>
 
+    <!-- 第三站 -->
     <div class="card" id="st3">
         <h2>📍 第三站：茶餐廳 (靜默解密)</h2>
         <p>將英文與對應的中文字連線：<br><span class="btn-en">Match English with Chinese</span></p>
@@ -210,6 +201,7 @@
         </div>
     </div>
 
+    <!-- 第四站 -->
     <div class="card" id="st4">
         <h2>📍 第四站：自評 (Self-Assessment)</h2>
         <table class="survey-table">
@@ -254,32 +246,154 @@
         bar.innerText = progress + '%';
     }
 
-    // 第一站邏輯
-    document.getElementById('upload').onchange = function(e) {
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const reader = new FileReader();
-        reader.onload = function(event){
-            const img = new Image();
-            img.onload = function(){
-                canvas.style.display = "block";
-                ctx.drawImage(img, 0,0, 400, 300);
-                document.getElementById('st1-actions').style.display = "block";
-            }
-            img.src = event.target.result;
-        }
-        reader.readAsDataURL(e.target.files[0]);
-    };
-
-    function showAnswer1() {
-        document.getElementById('ansImg').style.display = "block";
-        document.getElementById('learningContent').style.display = "block";
-    }
-
     function speak(text) {
         const msg = new SpeechSynthesisUtterance(text);
         msg.lang = 'zh-HK';
         window.speechSynthesis.speak(msg);
+    }
+
+    /* =========================================================
+       第一站：內建座標識別 (Static Hitboxes)
+       ========================================================= */
+    const canvas = document.getElementById('photoCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // 老師/開發者設定區：請在這裡修改座標！
+    // x, y: 左上角的起點百分比 (0.0 到 1.0)
+    // w, h: 寬度與高度百分比 (0.0 到 1.0)
+    const predefinedHitboxes = [
+        { id: 'fish', text: '魚部的字', x: 0.15, y: 0.20, w: 0.20, h: 0.15, found: false }, // 假定左上
+        { id: 'grass', text: '艸部的字', x: 0.45, y: 0.45, w: 0.20, h: 0.15, found: false }, // 假定中間
+        { id: 'fire', text: '火部的字', x: 0.70, y: 0.70, w: 0.20, h: 0.15, found: false }  // 假定右下
+    ];
+
+    let activeHitboxes = []; // 實際根據畫布大小算出來的像素座標
+    let isDrawing = false;
+    let currentStroke = []; 
+
+    document.getElementById('upload').onchange = function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event){
+            const img = new Image();
+            img.onload = function(){
+                const maxWidth = document.getElementById('canvas-wrapper').clientWidth;
+                const ratio = img.width / img.height;
+                canvas.width = maxWidth;
+                canvas.height = maxWidth / ratio;
+                canvas.style.display = "block";
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                
+                document.getElementById('st1-actions').style.display = "block";
+                document.getElementById('btnUpload').style.display = "none";
+                
+                // 計算實際像素座標
+                activeHitboxes = predefinedHitboxes.map(box => ({
+                    ...box,
+                    px: box.x * canvas.width,
+                    py: box.y * canvas.height,
+                    pw: box.w * canvas.width,
+                    ph: box.h * canvas.height
+                }));
+
+                speak("圖片已載入。請在圖片上圈出目標部首。");
+            }
+            img.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    };
+
+    function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+        const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+        };
+    }
+
+    // 💡 開發者小幫手：印出相對座標供老師設定 predefinedHitboxes
+    canvas.addEventListener('click', function(e) {
+        const pos = getPointerPos(e);
+        const relX = (pos.x / canvas.width).toFixed(3);
+        const relY = (pos.y / canvas.height).toFixed(3);
+        console.log(`[開發者工具] 您點擊的位置百分比: x: ${relX}, y: ${relY}`);
+    });
+
+    function startDrawing(e) {
+        e.preventDefault();
+        isDrawing = true;
+        currentStroke = [];
+        const pos = getPointerPos(e);
+        currentStroke.push(pos);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        ctx.strokeStyle = "red";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        currentStroke.push(pos);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+    }
+
+    function stopDrawing(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        isDrawing = false;
+        
+        let hitSomething = false;
+
+        activeHitboxes.forEach(box => {
+            if (box.found) return;
+
+            // 給予 20px 容錯範圍，方便讀障學生圈選
+            const padding = 20; 
+            const bx0 = box.px - padding;
+            const by0 = box.py - padding;
+            const bx1 = box.px + box.pw + padding;
+            const by1 = box.py + box.ph + padding;
+
+            const isHit = currentStroke.some(p => 
+                p.x >= bx0 && p.x <= bx1 && p.y >= by0 && p.y <= by1
+            );
+
+            if (isHit) {
+                box.found = true;
+                hitSomething = true;
+                
+                // 畫出成功的高亮綠框
+                ctx.strokeStyle = "rgba(40, 167, 69, 0.8)"; 
+                ctx.lineWidth = 6;
+                ctx.strokeRect(box.px - 5, box.py - 5, box.pw + 10, box.ph + 10);
+                
+                speak(`正確！找到了：${box.text}`);
+                showAnswer1(); 
+            }
+        });
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseleave', stopDrawing);
+    canvas.addEventListener('touchstart', startDrawing, {passive: false});
+    canvas.addEventListener('touchmove', draw, {passive: false});
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function showAnswer1() {
+        document.getElementById('ansImg').style.display = "block";
+        document.getElementById('learningContent').style.display = "block";
     }
 
     function completeStep(step, val) {
@@ -287,7 +401,9 @@
         speak("完成。進度百分之" + val);
     }
 
-    // 第二站邏輯：雙挑戰
+    /* =========================================================
+       第二站邏輯：雙挑戰
+       ========================================================= */
     let puzzleStep = 1;
     let parts = { left: false, right: false };
 
@@ -322,7 +438,9 @@
         document.getElementById('zone').innerText = "?";
     }
 
-    // 第三站：配對
+    /* =========================================================
+       第三站：配對
+       ========================================================= */
     let lastSelected = null;
     let solvedCount = 0;
     document.querySelectorAll('.match-btn').forEach(btn => {
@@ -346,7 +464,9 @@
         }
     });
 
-    // 第四站：自評
+    /* =========================================================
+       第四站：自評與煙花
+       ========================================================= */
     let answers = [0,0,0,0];
     function selectOpt(qIdx, optIdx, el) {
         const parent = el.parentElement;
@@ -358,7 +478,6 @@
 
     function finishAll() {
         updateBar(100);
-        // 煙花效果
         var duration = 5 * 1000;
         var end = Date.now() + duration;
 
@@ -369,7 +488,6 @@
         }());
 
         speak("恭喜你！完成實地考察！你做得好棒！");
-        alert("恭喜！考察進度 100%！(煙花發射中)");
     }
 </script>
 
